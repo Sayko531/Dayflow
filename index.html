@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="DAYFLOW — personal daily planner and learning platform.">
+  <title>DAYFLOW — Your day, in flow</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" data-go="dashboard"><span class="brand-symbol">D</span><span>DAYFLOW<small>PERSONAL WORKSPACE</small></span></a>
+      <div class="sidebar-label" data-i18n="menu">MENYU</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><span>⌂</span><b data-i18n="dashboard">Bosh sahifa</b></button>
+        <button class="nav-item" data-page="routine"><span>▦</span><b data-i18n="routine">Kunlik reja</b></button>
+        <button class="nav-item" data-page="prayer"><span>☾</span><b data-i18n="prayer">Namoz vaqtlari</b></button>
+        <button class="nav-item" data-page="learning"><span>✦</span><b data-i18n="learning">O‘quv markazi</b></button>
+        <button class="nav-item" data-page="progress"><span>↗</span><b data-i18n="progress">Mening natijalarim</b></button>
+        <button class="nav-item" data-page="profile"><span>◎</span><b data-i18n="profile">O‘quvchi profili</b></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-label" data-i18n="personalize">SOZLASH</div>
+        <button class="nav-item" data-page="settings"><span>⚙</span><b data-i18n="settings">Sozlamalar</b></button>
+        <div class="sidebar-tip"><span class="tip-orb">✦</span><div><strong data-i18n="tipTitle">Oldinga harakat qil.</strong><small data-i18n="tipText">Har kungi kichik qadamlar katta natija beradi.</small></div></div>
+        <button class="profile-mini" type="button" data-go="profile" aria-label="Open student profile"><div class="profile-avatar" id="sidebarProfileAvatar">S</div><div><strong id="sidebarProfileName" data-i18n="student">O‘quvchi profili</strong><small data-i18n="profileLocalMember">MAHALLIY PROFIL</small></div><span class="profile-mini-arrow">↗</span></button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left"><button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button><div><div class="topbar-kicker">PERSONAL WORKSPACE</div><h1 id="pageTitle" data-i18n="dashboard">Bosh sahifa</h1></div></div>
+        <div class="topbar-right"><span id="topDate" class="top-date"></span><label class="language-picker"><span>◎</span><select id="languageSelect" aria-label="Interface language"><option value="uz">O‘zbekcha</option><option value="en">English</option></select></label><button class="icon-button" id="notificationButton" aria-label="Enable notifications">♧</button></div>
+      </header>
+
+      <section class="page active" id="dashboardPage">
+        <div class="welcome-banner"><div><span class="eyebrow" data-i18n="welcomeBack">XUSH KELIBSAN</span><h2><span data-i18n="hello">Salom,</span> <em id="welcomeName">there.</em></h2><p data-i18n="welcomeText">Bugungi kuningni mazmunli o‘tkaz. Bir qadamdan boshlagin.</p></div><div class="banner-mark">D<span>✦</span></div></div>
+        <div class="section-kicker" data-i18n="todayFocus">BUGUNGI MAQSAD</div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon violet">✓</div><span data-i18n="completedTasks">Bajarilgan vazifalar</span><strong id="completedCount">0</strong><small data-i18n="tasksDoneToday">Bugun bajarilgan vazifalar</small></article>
+          <article class="stat-card"><div class="stat-icon blue">◔</div><span data-i18n="dailyProgress">Kunlik progress</span><strong id="progressPercent">0%</strong><div class="mini-track"><span id="miniProgressBar"></span></div></article>
+          <article class="stat-card"><div class="stat-icon amber">♨</div><span data-i18n="currentStreak">Ketma-ket kunlar</span><strong><span id="streakCount">0</span> <small data-i18n="days">kun</small></strong><small data-i18n="keepConsistency">Izchillikni davom ettir</small></article>
+        </div>
+        <div class="dashboard-grid">
+          <section class="panel tasks-preview"><div class="panel-heading"><div><span class="eyebrow" data-i18n="yourPlan">SENING REJANG</span><h3 data-i18n="todaysTasks">Bugungi vazifalar</h3></div><button class="text-button" data-go="routine" data-i18n="viewAll">Barchasi →</button></div><div id="dashboardTasks" class="task-list"></div></section>
+          <section class="panel prayer-preview"><div class="panel-heading"><div><span class="eyebrow" data-i18n="dailyWorship">KUNDALIK IBODAT</span><h3 data-i18n="prayerTimes">Namoz vaqtlari</h3></div><button class="text-button" data-go="prayer">↗</button></div><div class="next-prayer"><span class="eyebrow" data-i18n="nextPrayer">KEYINGI NAMOZ</span><strong id="nextPrayerName">--</strong><b id="nextPrayerTime">--:--</b></div><div id="dashboardPrayerList" class="prayer-mini-list"><p class="muted" data-i18n="loadingPrayer">Namoz vaqtlari yuklanmoqda...</p></div><button class="panel-link" data-go="prayer" data-i18n="allPrayerTimes">Barcha namoz vaqtlari →</button></section>
+        </div>
+        <section class="panel quick-access"><div class="panel-heading"><div><span class="eyebrow" data-i18n="quickAccess">TEZKOR KIRISH</span><h3>Make room for progress</h3></div></div><div class="quick-grid"><button class="quick-card" data-go="routine"><span class="quick-icon">▦</span><strong data-i18n="dailyPlanner">KUNLIK REJALASHTIRISH</strong><small>Plan your day</small></button><button class="quick-card" data-go="learning"><span class="quick-icon">✦</span><strong data-i18n="continueLearning">O‘qishni davom ettir</strong><small>KR · JP · Code · School</small></button><button class="quick-card" data-go="progress"><span class="quick-icon">↗</span><strong data-i18n="yourJourney">SENING RIVOJLANISHING</strong><small>See your progress</small></button></div></section>
+      </section>
+
+      <section class="page" id="routinePage">
+        <div class="page-intro"><span class="eyebrow" data-i18n="dailyPlanner">KUNLIK REJALASHTIRISH</span><h2 data-i18n="routineTitle">Kunlik rejang</h2><p data-i18n="routineDescription">Kuningni muvozanatli rejalashtir va maqsadlaringga erish.</p></div>
+        <section class="panel routine-progress"><div><span class="eyebrow" data-i18n="todaysProgress">BUGUNGI NATIJA</span><strong id="routineProgressText">0% completed</strong></div><div class="progress-track"><span id="routineProgressBar"></span></div><button class="primary-button" id="addTaskButton">＋ <span data-i18n="addTask">Vazifa qo‘shish</span></button></section>
+        <section class="panel"><div class="panel-heading"><div><span class="eyebrow">TODAY</span><h3 data-i18n="todaysTasks">Bugungi vazifalar</h3></div><span class="soft-pill">MON — SAT</span></div><div id="allTasks" class="task-list task-list-full"></div><p class="panel-note" data-i18n="routineNote">Yangi kun boshlanganda kundalik vazifalar yangilanadi. Bajarilgan vazifalar ushbu qurilmada saqlanadi.</p></section>
+        <section class="panel weekly-planner"><div class="panel-heading"><div><span class="eyebrow">DONGSEO UNIVERSITY PREP</span><h3 data-i18n="weeklyFocus">Haftalik maktab rejasi</h3><p class="muted" data-i18n="weeklyFocusDescription">Dushanbadan shanbagacha muvozanatli takrorlash rejasi.</p></div></div><div class="week-grid"><article><b>MON</b><strong>Mathematics</strong><small>Algebra & problem solving</small></article><article><b>TUE</b><strong>Physics</strong><small>Motion & fundamentals</small></article><article><b>WED</b><strong>English</strong><small>Reading & vocabulary</small></article><article><b>THU</b><strong>Computer Science</strong><small>Logic & algorithms</small></article><article><b>FRI</b><strong>Game Development</strong><small>Game systems & design</small></article><article><b>SAT</b><strong>Weekly Review</strong><small>Practice & revision</small></article></div></section>
+      </section>
+
+      <section class="page" id="prayerPage">
+        <div class="page-intro"><span class="eyebrow" data-i18n="dailyWorship">KUNDALIK IBODAT</span><h2 data-i18n="prayerTitle">Namoz vaqtlari</h2><p data-i18n="prayerDescription">Kundalik namoz jadvalini kuzatib bor.</p></div>
+        <section class="panel prayer-location-panel"><div><span class="eyebrow" data-i18n="prayerLocationLabel">SENING JOYLASHUVING</span><h3 id="prayerCityHeading">Imom Buxoriy masjidi jadvali</h3><p id="prayerLocation" class="muted">Imom Buxoriy masjidi jadvali</p><small id="prayerDate"></small></div><button class="outline-button" id="refreshPrayerButton">↻ <span data-i18n="refresh">Yangilash</span></button></section>
+        <div id="allPrayerTimes" class="prayer-grid"><div class="panel loading-card" data-i18n="prayerLoading">Namoz vaqtlari yuklanmoqda...</div></div>
+        <section class="panel reminder-panel"><div class="reminder-icon">♧</div><div><h3 data-i18n="prayerReminderTitle">Namoz eslatmalari</h3><p data-i18n="prayerReminderText">DAYFLOW ochiq turganida eslatmalar olish uchun brauzer bildirishnomalarini yoq.</p></div><button class="primary-button" id="prayerNotificationButton" data-i18n="enableNotifications">Bildirishnomalarni yoqish</button></section>
+        <p class="footnote" data-i18n="prayerAccuracy">Vaqtlar Imom Buxoriy masjidining ochiq Telegram kanalidan olinadi.</p>
+      </section>
+
+      <section class="page" id="learningPage">
+        <div class="page-intro learning-intro"><span class="eyebrow" data-i18n="learningSpace">SENING O‘QUV MAYDONING</span><h2 data-i18n="learningTitle">Learning Hub</h2><p data-i18n="learningDescription">Yangi ko‘nikmalarni o‘rgan va har kuni rivojlan.</p></div>
+        <section class="learning-hero"><div><span class="eyebrow" data-i18n="keepGrowing">RIVOJLANISHDA DAVOM ET</span><h3 data-i18n="learningFeatureTitle">Kelajaging bugun o‘rgangan bilimlaringdan boshlanadi.</h3><p data-i18n="learningFeatureText">Fanni tanla, yangi bilim ol va natijangni kuzat.</p></div><div class="learning-hero-art"><span>学</span><i>✦</i></div></section>
+        <div id="learningHubView">
+          <div class="section-heading"><div><span class="eyebrow" data-i18n="subjects">O‘quv fanlaring</span><h3 data-i18n="chooseSubject">O‘rganish uchun yo‘nalish tanla</h3></div><span class="soft-pill">4 LEARNING PATHS</span></div>
+          <section class="learning-overview panel" aria-label="Learning overview"><div><span class="eyebrow" data-i18n="learningOverview">LEARNING OVERVIEW</span><strong id="hubLessonsDone">0 / 43</strong><small data-i18n="lessonsCompleted">Darslar bajarildi</small></div><div><span class="eyebrow" data-i18n="studyTime">STUDY TIME</span><strong id="hubStudyTime">0h 0m</strong><small data-i18n="totalStudyTime">Jami o‘qish vaqti</small></div><div><span class="eyebrow" data-i18n="quizAverage">QUIZ RESULTS</span><strong id="hubQuizAverage">—</strong><small data-i18n="averageQuizScore">Testlarning o‘rtacha bali</small></div></section>
+          <section class="saved-learning-panel panel" id="savedLearningPanel" aria-label="Saved lessons"><div class="panel-heading"><div><span class="eyebrow" data-i18n="savedLessonsEyebrow">SAVED FOR LATER</span><h3 data-i18n="savedLessonsTitle">Saqlangan darslar</h3><p class="muted" data-i18n="savedLessonsDescription">Keyin davom ettirmoqchi bo‘lgan mavzularing.</p></div><span class="soft-pill" id="savedLessonCount">0</span></div><div id="savedLessonsList" class="saved-lessons-list"><p class="muted" data-i18n="savedLessonsEmpty">Hozircha saqlangan dars yo‘q.</p></div></section>
+          <section class="panel review-queue-panel" id="reviewQueuePanel" aria-label="Spaced repetition review"><div class="panel-heading"><div><span class="eyebrow">SMART REVISION</span><h3 id="reviewQueueTitle">Takrorlash vaqti keldi</h3><p class="muted" id="reviewQueueDescription">Esda saqlash uchun kerakli mavzularni vaqtida takrorla.</p></div><span class="soft-pill" id="reviewQueueCount">0</span></div><div id="reviewQueueList" class="review-queue-list"><p class="muted">Hozircha takrorlash kerak bo‘lgan dars yo‘q.</p></div></section>
+          <section class="panel assessment-history-panel" id="assessmentHistoryPanel" aria-label="Recent quiz attempts"><div class="panel-heading"><div><span class="eyebrow">ASSESSMENT RECORD</span><h3 id="assessmentHistoryTitle">So‘nggi test natijalari</h3><p class="muted" id="assessmentHistoryDescription">Har bir urinish natijasi shu yerda saqlanadi.</p></div></div><div id="assessmentHistoryList" class="assessment-history-list"><p class="muted">Hali test topshirilmagan.</p></div></section>
+          <section class="panel assignment-inbox-panel" aria-label="Assignment submissions"><div class="panel-heading"><div><span class="eyebrow">CLASSROOM WORK</span><h3 id="assignmentInboxTitle">Topshirilgan vazifalar</h3><p class="muted" id="assignmentInboxDescription">Amaliy topshiriqlaring va saqlangan javoblaring.</p></div><span class="soft-pill" id="assignmentInboxCount">0</span></div><div id="assignmentInboxList" class="assignment-inbox-list"><p class="muted">Hozircha topshiriq yo‘q.</p></div></section>
+          <div class="subject-grid">
+            <button class="subject-card korean-card" data-subject="korean"><span class="subject-flag">🇰🇷</span><span class="subject-level">LANGUAGE · KR</span><strong>Korean Academy</strong><p data-i18n="koreanDesc">Hangul, so‘z boyligi va kundalik koreys tilini o‘rgan.</p><span class="subject-link" data-i18n="explore">Akademiyaga kirish →</span></button>
+            <button class="subject-card japanese-card" data-subject="japanese"><span class="subject-flag">🇯🇵</span><span class="subject-level">LANGUAGE · JP</span><strong>Japanese Academy</strong><p data-i18n="japaneseDesc">Hiragana, Katakana va oddiy so‘zlardan boshlagin.</p><span class="subject-link" data-i18n="explore">Akademiyaga kirish →</span></button>
+            <button class="subject-card code-card" data-subject="programming"><span class="subject-flag">⌘</span><span class="subject-level">TECHNOLOGY</span><strong>Programming</strong><p data-i18n="programmingDesc">HTML, CSS va JavaScript bilan dasturlashni o‘rgan.</p><span class="subject-link" data-i18n="explore">Bo‘limga kirish →</span></button>
+            <button class="subject-card school-card" data-subject="school"><span class="subject-flag">🎓</span><span class="subject-level">UNIVERSITY PREP</span><strong>School / Dongseo</strong><p>Mathematics, Physics, Academic English, Computer Science and Game Development.</p><span class="subject-link" data-i18n="explore">Bo‘limga kirish →</span></button>
+          </div>
+        </div>
+        <div id="academyView" class="academy-view" hidden>
+          <button class="academy-back-button" id="backToLearningHub" type="button">← <span data-i18n="backToLearning">Back to Learning Hub</span></button>
+          <div class="academy-heading"><div class="academy-heading-icon" id="academyIcon">🇰🇷</div><div><span class="eyebrow" id="academyEyebrow">LANGUAGE PATH</span><h2 id="academyTitle">Korean Academy</h2><p id="academyDescription"></p></div></div>
+          <section class="panel ai-teacher-panel" id="aiTeacherPanel" aria-label="DAYFLOW AI Teacher">
+            <div class="ai-teacher-top">
+              <div class="ai-teacher-brand"><span class="ai-teacher-mark">✦</span><div><span class="eyebrow" id="aiTeacherEyebrow">PERSONAL AI TUTOR</span><h3 id="aiTeacherTitle">AI Teacher</h3><p id="aiTeacherDescription">Darslaring bo‘yicha savol ber va tushuntirish ol.</p></div></div>
+              <button class="outline-button ai-new-chat" id="aiNewChatButton" type="button"><span id="aiNewChatLabel">Yangi suhbat</span></button>
+            </div>
+            <p class="ai-topic-note" id="aiTopicNote">Ushbu ustoz faqat tanlangan Academy mavzulari bo‘yicha yordam beradi.</p>
+            <div class="ai-chat-messages" id="aiChatMessages" role="log" aria-live="polite" aria-relevant="additions text"><div class="ai-message ai-message-assistant"><span class="ai-message-label">DAYFLOW TEACHER</span><p>Salom! Shu Academy mavzulari bo‘yicha savolingni ber.</p></div></div>
+            <form class="ai-chat-form" id="aiChatForm"><label class="sr-only" for="aiChatInput">AI Teacher savoli</label><textarea id="aiChatInput" rows="2" maxlength="1200" placeholder="Shu dars yoki mavzu haqida savol ber..." required></textarea><button class="primary-button ai-send-button" id="aiSendButton" type="submit"><span id="aiSendLabel">Yuborish</span> ↗</button></form>
+            <div class="ai-teacher-footer"><p class="ai-status" id="aiTeacherStatus" role="status" aria-live="polite"></p><p class="ai-privacy-note" id="aiPrivacyNote">Parol yoki shaxsiy ma’lumot yuborma.</p></div>
+          </section>
+          <section class="panel lesson-panel" id="lessonPanel"><div class="panel-heading"><div><span class="eyebrow" data-i18n="internalLessons">DAYFLOW DARSLARI</span><h3 id="lessonTitle" data-i18n="chooseLesson">Darslar</h3></div><span class="soft-pill" data-i18n="structuredCourse">STRUCTURED COURSE</span></div><div class="learning-controls"><div><label for="studyDuration" data-i18n="durationLabel">Dars davomiyligi</label><small data-i18n="durationHint">30 daqiqadan 3 soatgacha fokuslangan mashg‘ulot tanla.</small></div><div class="duration-control"><input id="studyDuration" type="range" min="30" max="180" step="15" value="60"><output id="studyDurationValue" for="studyDuration">01:00</output></div></div><div id="lessonContent" class="lesson-content"><p class="muted" data-i18n="lessonHint">Darslar shu yerda ko‘rinadi.</p></div></section>
+          <section class="panel resources-panel"><div class="panel-heading"><div><span class="eyebrow" data-i18n="externalResources">QO‘SHIMCHA MANBALAR</span><h3 data-i18n="learnMore">Ishonchli platformalardan o‘rgan</h3></div></div><div id="resourceList" class="resource-list"></div></section>
+        </div>
+      </section>
+
+      <section class="page" id="progressPage">
+        <div class="page-intro"><span class="eyebrow" data-i18n="yourJourney">SENING RIVOJLANISHING</span><h2 data-i18n="progressTitle">Mening natijalarim</h2><p data-i18n="progressDescription">Har bir bajarilgan vazifa seni maqsadingga yaqinlashtiradi.</p></div>
+        <div class="stats-grid progress-stats"><article class="stat-card"><div class="stat-icon violet">✓</div><span data-i18n="totalCompleted">Jami bajarilgan</span><strong id="totalCompleted">0</strong><small data-i18n="allTimeTasks">Umumiy bajarilgan vazifalar</small></article><article class="stat-card"><div class="stat-icon blue">♨</div><span data-i18n="bestStreak">Eng yaxshi seriya</span><strong id="bestStreak">0</strong><small data-i18n="daysInRow">Ketma-ket kunlar</small></article><article class="stat-card"><div class="stat-icon amber">◔</div><span data-i18n="dailyAchievement">Bugungi natijang</span><strong id="progressToday">0%</strong><small data-i18n="todayCompleted">Bugun bajarildi</small></article></div>
+        <section class="panel"><div class="panel-heading"><div><span class="eyebrow" data-i18n="milestones">YUTUQLAR</span><h3 data-i18n="achievements">Sening yutuqlaring</h3></div></div><div id="achievementsList" class="achievement-list"></div></section>
+      </section>
+
+      <section class="page" id="profilePage">
+        <div class="page-intro"><span class="eyebrow" data-i18n="studentWorkspace">STUDENT WORKSPACE</span><h2 data-i18n="profileTitle">O‘quvchi profili</h2><p data-i18n="profileDescription">O‘quv maqsadlaring va shaxsiy rivojlanish yo‘lingni boshqar.</p></div>
+        <section class="profile-hero panel"><div class="profile-hero-avatar" id="profileHeroAvatar">S</div><div class="profile-hero-copy"><span class="eyebrow" data-i18n="studentAccount">STUDENT ACCOUNT</span><h3 id="profileHeroName">DAYFLOW Student</h3><p id="profileHeroBio" data-i18n="profileDefaultBio">Maqsad sari har kuni kichik qadam.</p><div class="profile-tags"><span id="profileGoalTag">Consistent learner</span><span id="profileMemberTag" data-i18n="profileLocalTag">MAHALLIY PROFIL</span></div></div><div class="profile-completion"><strong id="profileCompletion">0%</strong><small data-i18n="profileComplete">Profil to‘liqligi</small></div></section>
+        <div class="profile-layout">
+          <section class="panel profile-edit-panel"><div class="panel-heading"><div><span class="eyebrow" data-i18n="personalDetails">PERSONAL DETAILS</span><h3 data-i18n="editProfile">Profilni tahrirlash</h3></div></div>
+            <form id="profileForm" class="profile-form">
+              <label class="setting-field"><span data-i18n="displayName">Ko‘rinadigan ism</span><small data-i18n="displayNameHint">Faqat ilova ichida ko‘rsatiladi.</small><input id="profileNameInput" type="text" maxlength="32" autocomplete="nickname" placeholder="Masalan, Alex"></label>
+              <label class="setting-field"><span data-i18n="profileBio">Qisqa tanishtiruv</span><small data-i18n="profileBioHint">Shaxsiy ma’lumot yoki aloqa ma’lumotlarini kiritma.</small><textarea id="profileBioInput" rows="3" maxlength="120" placeholder="Men nimalarni o‘rganmoqchiman..."></textarea></label>
+              <label class="setting-field"><span data-i18n="mainGoal">Asosiy maqsad</span><select id="profileGoalInput"><option value="consistency" data-i18n="goalConsistency">Har kuni izchil o‘qish</option><option value="korean" data-i18n="goalKorean">Koreys tilini o‘rganish</option><option value="japanese" data-i18n="goalJapanese">Yapon tilini o‘rganish</option><option value="programming" data-i18n="goalProgramming">Dasturlashni o‘rganish</option><option value="dongseo" data-i18n="goalDongseo">Dongseo Game Development tayyorgarligi</option></select></label>
+              <label class="setting-field"><span data-i18n="dailyStudyTarget">Kunlik o‘qish maqsadi</span><small data-i18n="dailyStudyTargetHint">Haqiqiy va bajarish mumkin bo‘lgan maqsad tanla.</small><select id="profileTargetInput"><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option><option value="120">120 min</option></select></label>
+              <button class="primary-button" type="submit" data-i18n="saveProfile">Profilni saqlash</button>
+            </form>
+          </section>
+          <section class="panel profile-insights"><div class="panel-heading"><div><span class="eyebrow" data-i18n="learningSnapshot">LEARNING SNAPSHOT</span><h3 data-i18n="yourLearning">O‘qish natijalaring</h3></div></div><div class="profile-daily-target"><div><span class="eyebrow" data-i18n="dailyStudyTarget">KUNLIK O‘QISH MAQSADI</span><strong id="profileDailyStudy">0 / 60 min</strong></div><div class="profile-daily-track"><span id="profileDailyStudyBar"></span></div></div><div class="profile-metric-grid"><article><span data-i18n="lessonsCompleted">Bajarilgan darslar</span><strong id="profileLessonsDone">0</strong></article><article><span data-i18n="quizzesPassed">Muvaffaqiyatli testlar</span><strong id="profileQuizzesPassed">0</strong></article><article><span data-i18n="studyTime">O‘qish vaqti</span><strong id="profileStudyTime">0h 0m</strong></article><article><span data-i18n="currentStreak">Ketma-ket kunlar</span><strong id="profileStreak">0</strong></article></div><div class="profile-course-progress"><div class="panel-heading"><div><span class="eyebrow" data-i18n="courseProgress">COURSE PROGRESS</span><h3 data-i18n="progressByAcademy">Academy bo‘yicha progress</h3></div></div><div id="profileAcademyProgress" class="profile-academy-list"></div></div></section>
+        </div>
+        <section class="panel profile-privacy-note"><span class="privacy-icon">⌂</span><div><strong data-i18n="localProfileTitle">Mahalliy profil</strong><p data-i18n="localProfileText">Profil ma’lumotlari faqat shu brauzer qurilmasida saqlanadi. Hozircha login, email yoki bulutli sinxronlash mavjud emas.</p></div></section>
+      </section>
+
+      <section class="page" id="settingsPage">
+        <div class="page-intro"><span class="eyebrow" data-i18n="personalize">SOZLASH</span><h2 data-i18n="settingsTitle">Sozlamalar</h2><p data-i18n="settingsDescription">DAYFLOW’ni o‘zingga moslashtir.</p></div>
+        <section class="panel settings-panel"><div class="panel-heading"><div><span class="eyebrow">PREFERENCES</span><h3 data-i18n="generalSettings">Umumiy sozlamalar</h3></div></div><div class="settings-grid"><label class="setting-field"><span data-i18n="appLanguage">Ilova tili</span><small data-i18n="appLanguageDesc">O‘zingga qulay tilni tanla.</small><select id="settingsLanguage"><option value="uz">O‘zbekcha</option><option value="en">English</option></select></label><label class="setting-field"><span data-i18n="schoolStart">Maktab boshlanish vaqti</span><small data-i18n="schoolStartDesc">Maktabning odatiy boshlanish vaqtini belgilagin.</small><input type="time" id="schoolStartTime" value="11:00"></label><label class="setting-field"><span data-i18n="prayerCity">Namoz shahri</span><small data-i18n="prayerCityDesc">Namoz vaqtlarini hisoblash uchun shahar.</small><input type="text" id="cityInput" value="Tashkent"></label><label class="setting-field"><span data-i18n="country">Davlat</span><small data-i18n="countryDesc">Namoz hisob-kitobi uchun davlat.</small><input type="text" id="countryInput" value="Uzbekistan"></label></div><button class="primary-button" id="saveSettingsButton" data-i18n="saveSettings">Sozlamalarni saqlash</button></section>
+        <section class="panel settings-panel"><div class="panel-heading"><div><span class="eyebrow">REMINDERS</span><h3 data-i18n="notificationsSettings">Bildirishnomalar</h3><p data-i18n="notificationsDescription">DAYFLOW ochiq turganida eslatmalar olish uchun bildirishnomalarga ruxsat ber.</p></div></div><button class="outline-button" id="settingsNotificationButton" data-i18n="enableNotifications">Bildirishnomalarni yoqish</button></section>
+        <section class="panel settings-panel"><div class="panel-heading"><div><span class="eyebrow">LOCAL STORAGE</span><h3 data-i18n="dataSettings">Ma’lumotlaring</h3><p data-i18n="dataDescription">Vazifalaring va sozlamalaring ushbu brauzerda saqlanadi.</p></div></div><div class="settings-actions"><button class="outline-button" id="exportButton" data-i18n="exportData">Zaxira nusxa olish</button><button class="danger-button" id="resetButton" data-i18n="resetData">Barcha ma’lumotlarni tozalash</button></div></section>
+      </section>
+      <footer class="app-footer"><span>DAYFLOW © <span id="year"></span></span><span data-i18n="footerText">Har kuningni yaxshiroq qil.</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle"><form class="modal-card" id="taskForm"><div class="modal-heading"><div><span class="eyebrow">YOUR PLAN</span><h3 id="taskModalTitle" data-i18n="newTask">Yangi vazifa</h3></div><button type="button" class="icon-button" id="closeTaskModal" aria-label="Close">×</button></div><label class="setting-field"><span data-i18n="taskName">Vazifa nomi</span><input type="text" id="taskNameInput" required maxlength="90" placeholder="e.g. Review mathematics"></label><div class="form-row"><label class="setting-field"><span data-i18n="taskTime">Vaqti</span><input type="time" id="taskTimeInput" value="16:00"></label><label class="setting-field"><span data-i18n="taskCategory">Kategoriya</span><select id="taskCategoryInput"><option value="study">Study</option><option value="school">School</option><option value="personal">Personal</option><option value="prayer">Prayer</option></select></label></div><button class="primary-button full-button" type="submit" data-i18n="createTask">Vazifa yaratish</button></form></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./ai-config.js" defer></script>
+  <script src="./lesson-studio.js" defer></script>
+  <script src="./script.js" defer></script>
+  <script src="./ai-teacher.js" defer></script>
+</body>
+</html>

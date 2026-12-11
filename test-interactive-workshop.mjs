@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const script = fs.readFileSync(new URL('./script.js', import.meta.url), 'utf8');
+const studio = fs.readFileSync(new URL('./lesson-studio.js', import.meta.url), 'utf8');
+assert.match(script, /function renderLessonStudio\(subject, index\)/);
+assert.match(script, /function bindLessonStudio\(subject, index\)/);
+for (const stage of ['concept','example','practice','checkpoint']) assert.ok(script.includes(`id: "${stage}"`), `missing ${stage} stage`);
+assert.match(script, /data-check-option/);
+assert.match(script, /lessonCheckFeedback/);
+assert.match(script, /quiz\.explain/);
+assert.match(script, /bindLessonStudio\(subject, index\)/);
+assert.match(script, /lesson-check-option.*is-correct|is-correct/);
+assert.match(script, /lesson-check-option.*is-incorrect|is-incorrect/);
+assert.match(script, /LEARNING_QUIZZES\[subject\]\?\.\[index\]\?\.\[0\]/);
+assert.match(fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8'), /dayflow-shell-v16/);
+assert.ok(studio.includes('window.DAYFLOW_LESSON_STUDIO'));
+console.log('PASS: interactive four-stage lesson workshop, immediate-feedback checkpoints, existing quiz data reuse and PWA cache v16.');
