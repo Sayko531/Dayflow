@@ -29,5 +29,5 @@ assert.match(script, /renderAssignmentInbox\(\)/);
 assert.match(script, /bindAssignmentWorkspace\(subject, index\)/);
 assert.match(html, /id="assignmentInboxList"/);
 assert.match(css, /\.assignment-workspace/);
-assert.match(sw, /dayflow-shell-v16/);
+assert.match(sw, /dayflow-shell-v24/);
 console.log(`PASS: ${count} bilingual assignment prompts; submission validation, self-check rubric, local persistence, inbox navigation and PWA cache update.`);

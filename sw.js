@@ -1,5 +1,5 @@
-const CACHE_NAME = "dayflow-shell-v16";
-const APP_SHELL = ["./", "./index.html", "./style.css", "./script.js", "./lesson-studio.js", "./ai-config.js", "./ai-teacher.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "dayflow-shell-v24";
+const APP_SHELL = ["./", "./index.html", "./style.css", "./script.js", "./duri-3d.js", "./lesson-studio.js", "./ai-config.js", "./ai-teacher.js", "./manifest.json", "./icon.svg", "./assets/mascots/duri-modern-3d.jpg", "./assets/mascots/duri-premium-2d.jpg", "./assets/mascots/duri-anime-inspired.jpg", "./assets/mascots/duri-hybrid.jpg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();

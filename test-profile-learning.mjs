@@ -21,7 +21,7 @@ assert.match(script, /data-lesson-status="\$\{status\}"/, 'lesson state must be 
 assert.match(script, /function renderLearningOverview\(\)/, 'Learning Hub metrics must be rendered');
 assert.match(css, /\.profile-layout/, 'responsive profile layout styles must exist');
 assert.match(css, /\.curriculum-filter-bar/, 'academy filter styles must exist');
-assert.match(sw, /dayflow-shell-v16/, 'PWA cache must be bumped');
+assert.match(sw, /dayflow-shell-v24/, 'PWA cache must be bumped');
 assert.match(html, /ai-teacher\.js/, 'AI Teacher frontend must be restored');
 assert.match(html, /id="aiTeacherPanel"/, 'AI Teacher panel must be present');
 assert.match(script, /savedLessons: Array\.isArray\(saved\.savedLessons\)/, 'saved lessons must migrate safely');

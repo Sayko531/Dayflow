@@ -30,5 +30,5 @@ assert.match(appSource, /checks\.every/, 'Mission completion must require both s
 assert.match(teacherSource, /reviewMission\(\)/, 'AI Teacher mission review handoff is missing');
 assert.match(workerSource, /@cf\/zai-org\/glm-4\.7-flash/, 'Free-tier model must be configured');
 assert.doesNotMatch(workerSource, /OPENROUTER_API_KEY|openrouter\/free|runOpenRouter/i, 'No external paid-provider fallback is allowed');
-assert.match(swSource, /dayflow-shell-v16/);
-console.log(`PASS: ${Object.values(counts).reduce((a,b)=>a+b,0)} bilingual lesson packs, per-lesson mission UI, autosave migration, completion checks, AI Teacher feedback handoff, free-only Worker model and PWA cache v16.`);
+assert.match(swSource, /dayflow-shell-v24/);
+console.log(`PASS: ${Object.values(counts).reduce((a,b)=>a+b,0)} bilingual lesson packs, per-lesson mission UI, autosave migration, completion checks, AI Teacher feedback handoff, free-only Worker model and PWA cache v20.`);

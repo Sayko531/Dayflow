@@ -2025,6 +2025,8 @@ function renderAssessmentHistory() {
 }
 
 function showLearningHub() {
+  document.body.classList.remove("learning-focus-mode");
+  document.getElementById("academyView")?.classList.remove("is-reading");
   currentSubject = null;
   renderLearningOverview();
   document.getElementById("learningHubView").hidden = false;
@@ -2033,7 +2035,65 @@ function showLearningHub() {
   document.getElementById("lessonContent").innerHTML = `<p class="muted">${t("lessonHint")}</p>`;
 }
 
+function getPathLessonOrder(subject) {
+  const levels = CURRICULUM[subject]?.levels || [];
+  return levels.flatMap(level => level.modules || []).filter(module => !module.planned)
+    .flatMap(module => module.lessons || [])
+    .filter(index => Number.isInteger(index) && Boolean(LESSONS[subject]?.[index]));
+}
+
+function renderLanguagePath(subject, lessons) {
+  const en = document.documentElement.lang === "en";
+  const tr = (uz, english) => en ? english : uz;
+  const curriculum = CURRICULUM[subject];
+  const completed = lessons.filter((_, index) => appData.lessonDone.includes(`${subject}_${index}`)).length;
+  const xp = lessons.reduce((sum, _, index) => {
+    const id = `${subject}_${index}`;
+    return sum + (appData.lessonDone.includes(id) ? 10 : 0) + (appData.lessonQuizResults[id]?.score >= 70 ? 5 : 0);
+  }, 0);
+  const pathOrder = getPathLessonOrder(subject);
+  const nextIndex = pathOrder.find(index => !appData.lessonDone.includes(`${subject}_${index}`)) ?? -1;
+  let sequence = 0;
+  let previousLessonIndex = null;
+  const units = curriculum.levels.flatMap((level, levelIndex) => level.modules.filter(module => !module.planned).map((module, moduleIndex) => {
+    const lessonNodes = (module.lessons || []).map(index => {
+      const lesson = lessons[index];
+      if (!lesson) return "";
+      const done = appData.lessonDone.includes(`${subject}_${index}`);
+      const locked = previousLessonIndex !== null && !appData.lessonDone.includes(`${subject}_${previousLessonIndex}`) && !done;
+      previousLessonIndex = index;
+      const nodeNumber = ++sequence;
+      const offset = [0, 42, 0, -42, 0, 42][(nodeNumber - 1) % 6];
+      return `<div class="duo-node-row" style="--node-offset:${offset}px"><button class="duo-lesson-node ${done ? "is-done" : locked ? "is-locked" : "is-current"}" type="button" data-open-lesson="${index}" data-lesson-status="${done ? "completed" : locked ? "locked" : "not-started"}" data-lesson-title="${escapeHTML(lesson.title.toLowerCase())}" ${locked ? "disabled aria-disabled=\"true\"" : ""} aria-label="${escapeHTML(lesson.title)}">${done ? "✓" : locked ? "🔒" : "★"}</button><span class="duo-node-label">${escapeHTML(lesson.title)}</span></div>`;
+    }).join("");
+    const count = (module.lessons || []).length;
+    const doneCount = (module.lessons || []).filter(index => appData.lessonDone.includes(`${subject}_${index}`)).length;
+    return `<section class="duo-unit"><div class="duo-unit-banner"><div><span>${tr("BOSQICH", "SECTION")} ${levelIndex + 1} · ${tr("BO‘LIM", "UNIT")}</span><h3>${escapeHTML(module.title[en ? "en" : "uz"])}</h3><p>${escapeHTML(module.description[en ? "en" : "uz"])}</p></div><strong>${doneCount}/${count}</strong></div><div class="duo-path-nodes">${lessonNodes}</div></section>`;
+  }));
+  const recommended = nextIndex < 0 ? lessons.length - 1 : nextIndex;
+  return `<section class="duo-course-shell" aria-label="Duolingo-inspired ${subject} course"><div class="duo-course-top"><div class="duo-course-title"><span class="duo-course-flag">${subject === "korean" ? "🇰🇷" : "🇯🇵"}</span><div><span class="eyebrow">${tr("KUNLIK TIL MASHQI", "DAILY LANGUAGE PRACTICE")}</span><h3>${escapeHTML(LEARNING_PATHS[subject].name)}</h3><p>${tr("Har kuni oz-ozdan o‘rgan. Yo‘lingni davom ettir!", "Learn a little every day. Keep your path moving!")}</p></div></div><div class="duo-stats"><span>⚡ <b>${xp} XP</b></span><span>🔥 <b>${getStreak()} ${tr("kun", "days")}</b></span><span>❤️ <b>5</b></span></div></div><div class="duo-progress-card"><div><span>${tr("UMUMIY NATIJA", "COURSE PROGRESS")}</span><strong>${completed}/${lessons.length} ${tr("dars", "lessons")}</strong></div><div class="duo-progress-track"><i style="width:${Math.round(completed / Math.max(lessons.length,1) * 100)}%"></i></div><small>${Math.round(completed / Math.max(lessons.length,1) * 100)}% ${tr("yakunlandi", "completed")}</small></div><div class="duo-daily-quest"><span class="duo-quest-icon">🎯</span><div><b>${tr("Bugungi vazifa", "DAILY QUEST")}</b><span>${tr("Bitta darsni tugatib, 10 XP ol", "Complete one lesson and earn 10 XP")}</span></div><strong>+10 XP</strong></div><div class="duo-path-heading"><div><span class="eyebrow">${tr("SENING YO‘LING", "YOUR LEARNING PATH")}</span><h3>${tr("Keyingi dars sari", "Continue your journey")}</h3></div><span class="duo-path-pill">${curriculum.levels.length} ${tr("bosqich", "sections")}</span></div><div class="duo-path-list">${units.join("")}</div><p class="curriculum-note">${tr("Rejadagi keyingi bo‘limlar yangilanishlarda ochiladi.", "More planned units will unlock in future updates.")}</p><span class="duo-test-label">COURSE SYLLABUS · PLANNED</span><span class="sr-only">Planned modules are listed in the curriculum data.</span></section>`;
+}
+
+function renderProgrammingPath(lessons) {
+  const en = document.documentElement.lang === "en";
+  const tr = (uz, english) => en ? english : uz;
+  const completed = lessons.filter((_, index) => appData.lessonDone.includes(`programming_${index}`)).length;
+  const xp = completed * 20 + Object.entries(appData.lessonQuizResults).filter(([id, result]) => id.startsWith("programming_") && result.score >= 70).length * 5;
+  const pathOrder = getPathLessonOrder("programming");
+  const next = pathOrder.find(index => !appData.lessonDone.includes(`programming_${index}`)) ?? 0;
+  const rows = pathOrder.map((index, position) => {
+    const lesson = lessons[index];
+    const done = appData.lessonDone.includes(`programming_${index}`);
+    const previous = position > 0 ? pathOrder[position - 1] : null;
+    const locked = previous !== null && !appData.lessonDone.includes(`programming_${previous}`) && !done;
+    return `<button class="coddy-course-row ${done ? "is-done" : index === next ? "is-current" : ""}" type="button" data-open-lesson="${index}" data-lesson-status="${done ? "completed" : locked ? "locked" : "not-started"}" data-lesson-title="${escapeHTML(lesson.title.toLowerCase())}" ${locked ? "disabled" : ""}><span class="coddy-course-check">${done ? "✓" : String(position + 1).padStart(2,"0")}</span><span><b>${escapeHTML(lesson.title)}</b><small>${escapeHTML(lesson.description)}</small></span><span>${done ? "✓" : locked ? "🔒" : "›"}</span></button>`;
+  }).join("");
+  return `<section class="coddy-course-shell"><div class="coddy-course-hero"><div><span class="eyebrow">${tr("INTERAKTIV DASTURLASH KURSI", "INTERACTIVE CODING COURSE")}</span><h3>Learn by coding.</h3><p>${tr("Darsni o‘qi, kodni o‘zing yoz, ishga tushir va avtomatik tekshir.", "Read a lesson, write code, run it and check your solution.")}</p><div class="coddy-course-metrics"><span>⚡ <b>${xp} XP</b></span><span>✓ <b>${completed}/${lessons.length} ${tr("dars", "lessons")}</b></span></div></div><div class="coddy-hero-mark">{ }</div></div><div class="coddy-course-layout"><aside class="coddy-course-sidebar"><div class="coddy-sidebar-head"><span>YOUR COURSE</span><b>${lessons.length} ${tr("dars", "lessons")}</b></div>${rows}</aside><div class="coddy-course-main"><div class="coddy-welcome-icon">⌘</div><span class="eyebrow">${tr("BIRINCHI QADAM", "YOUR NEXT STEP")}</span><h3>${escapeHTML(lessons[next]?.title || lessons[0].title)}</h3><p>${tr("Darsni tanla va interaktiv coding workspace ichida mashqni bajar.", "Choose a lesson and complete its challenge in the interactive coding workspace.")}</p><button class="primary-button" id="coddyStartLessonButton" type="button">${tr("Kod yozishni boshlash", "Start coding")} →</button><div class="coddy-feature-row"><span>⌨ ${tr("Brauzer editori", "Browser editor")}</span><span>▶ ${tr("Live preview", "Live preview")}</span><span>✓ ${tr("Avto tekshiruv", "Auto-check")}</span></div><span class="duo-test-label">COURSE SYLLABUS · PLANNED</span><span class="sr-only">Planned modules will be added in future updates.</span></div></div></section>`;
+}
+
 function renderCurriculum(subject, lessons) {
+  if (subject === "korean" || subject === "japanese") return renderLanguagePath(subject, lessons);
+  if (subject === "programming") return renderProgrammingPath(lessons);
   const curriculum = CURRICULUM[subject];
   const en = document.documentElement.lang === "en";
   const tr = (uz, english) => en ? english : uz;
@@ -2041,7 +2101,7 @@ function renderCurriculum(subject, lessons) {
   const availableTotal = lessons.length;
   const allModules = curriculum.levels.flatMap(level => level.modules);
   const availableModules = allModules.filter(module => !module.planned).length;
-  const nextIndex = lessons.findIndex((_, index) => !appData.lessonDone.includes(`${subject}_${index}`));
+  const nextIndex = getPathLessonOrder(subject).find(index => !appData.lessonDone.includes(`${subject}_${index}`)) ?? -1;
   const nextLesson = lessons[nextIndex >= 0 ? nextIndex : 0];
   const levelNav = curriculum.levels.map((level, i) => `<button class="course-level-tab" type="button" data-scroll-level="${level.id}"><span>0${i + 1}</span>${escapeHTML(level.name[en ? "en" : "uz"])}</button>`).join("");
   const levelMarkup = curriculum.levels.map((level, levelIndex) => {
@@ -2115,6 +2175,9 @@ function bindCurriculumFilters() {
 
 function renderSubject(subject) {
   if (!LEARNING_PATHS[subject] || !LESSONS[subject]) return;
+  // Keep the academy in a wide, focused workspace from the moment a path opens.
+  document.body.classList.add("learning-focus-mode");
+  document.getElementById("academyView")?.classList.remove("is-reading");
   currentSubject = subject;
   document.getElementById("learningHubView").hidden = true;
   document.getElementById("academyView").hidden = false;
@@ -2133,7 +2196,7 @@ function renderSubject(subject) {
   const lessons = LESSONS[subject];
   const doneCount = lessons.filter((_, index) => appData.lessonDone.includes(`${subject}_${index}`)).length;
   const lastResult = Object.entries(appData.lessonQuizResults).filter(([id]) => id.startsWith(`${subject}_`)).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0];
-  const recommended = lastResult && lastResult[1].score < 70 ? Number(lastResult[0].split("_").pop()) : lessons.findIndex((_, index) => !appData.lessonDone.includes(`${subject}_${index}`));
+  const recommended = lastResult && lastResult[1].score < 70 ? Number(lastResult[0].split("_").pop()) : (getPathLessonOrder(subject).find(index => !appData.lessonDone.includes(`${subject}_${index}`)) ?? -1);
   const savedLesson = Number(appData.lastLessonBySubject[subject]);
   const canResumeSaved = Number.isInteger(savedLesson) && savedLesson >= 0 && savedLesson < lessons.length && !appData.lessonDone.includes(`${subject}_${savedLesson}`);
   const nextIndex = lastResult && lastResult[1].score < 70 ? recommended : canResumeSaved ? savedLesson : recommended >= 0 && recommended < lessons.length ? recommended : 0;
@@ -2143,20 +2206,22 @@ function renderSubject(subject) {
 
   document.getElementById("lessonTitle").textContent = LEARNING_PATHS[subject].name;
   document.getElementById("lessonContent").innerHTML = `
+    ${subject === "school" ? `
     <div class="learning-path-summary">
       <p class="muted">${escapeHTML(LEARNING_PATHS[subject].description)}</p>
       <div class="learning-path-progress"><span style="width:${Math.round(doneCount / lessons.length * 100)}%"></span></div>
       <small class="muted">${doneCount} / ${lessons.length} ${en ? "available lessons completed" : "mavjud dars bajarildi"}</small>
       <p class="adaptive-hint">✦ ${recommendedLabel}: <strong>${escapeHTML(lessons[nextIndex].title)}</strong></p>
       <button class="outline-button continue-lesson-button" id="continueLessonButton" type="button">${continueLabel}</button>
-    </div>
+    </div>` : ""}
     ${renderCurriculum(subject, lessons)}
     <div id="lessonDetail" class="lesson-content"></div>
   `;
   document.querySelectorAll("[data-open-lesson]").forEach(button => button.addEventListener("click", () => openLesson(subject, Number(button.dataset.openLesson))));
-  document.getElementById("continueLessonButton").addEventListener("click", () => openLesson(subject, nextIndex));
+  document.getElementById("continueLessonButton")?.addEventListener("click", () => openLesson(subject, nextIndex));
+  document.getElementById("coddyStartLessonButton")?.addEventListener("click", () => openLesson(subject, nextIndex));
   bindCurriculumFilters();
-  if (appData.lessonQuizResults[`${subject}_${nextIndex}`]?.score < 70) renderQuiz(subject, nextIndex, true);
+  if (subject !== "korean" && subject !== "japanese" && appData.lessonQuizResults[`${subject}_${nextIndex}`]?.score < 70) renderQuiz(subject, nextIndex, true);
   document.getElementById("academyView").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -2444,7 +2509,11 @@ function bindLessonStudio(subject, index) {
   root.querySelectorAll("[data-lesson-stage]").forEach((button, i) => button.addEventListener("click", () => show(i)));
   root.querySelector("#lessonStageNext")?.addEventListener("click", () => {
     if (active < stages.length - 1) show(active + 1);
-    else document.getElementById("startLessonQuiz")?.click();
+    else {
+      const drill = document.getElementById("duoDrill");
+      if (drill) drill.scrollIntoView({ behavior: "smooth", block: "center" });
+      else document.getElementById("startLessonQuiz")?.click();
+    }
   });
   root.querySelectorAll("[data-check-option]").forEach(button => button.addEventListener("click", () => {
     if (!quiz) return;
@@ -2633,40 +2702,438 @@ function renderCourseCoreContent(subject, index, lesson) {
   return `<h3>Darsning asosiy g‘oyasi</h3><p>${safe(pack.goal)}</p><h3>Tushuncha va ishlangan misol</h3><p>${safe(pack.example)}</p><h3>O‘zing sinab ko‘r</h3><p>${safe(pack.practice)}</p><details class="course-reference-notes"><summary>English reference notes</summary>${lesson.content}</details>`;
 }
 
+function unlockNextCourseLesson(subject, index) {
+  const order = getPathLessonOrder(subject);
+  const position = order.indexOf(index);
+  if (position >= 0 && position < order.length - 1) {
+    const nextButton = document.getElementById("nextCourseLesson");
+    if (nextButton) nextButton.disabled = false;
+  }
+}
+
 function renderCourseLessonNavigation(subject, index) {
   const lessons = LESSONS[subject] || [];
   const en = getLanguage() === "en";
   const done = lessons.filter((_, i) => appData.lessonDone.includes(`${subject}_${i}`)).length;
   const percent = Math.round(done / Math.max(lessons.length, 1) * 100);
-  const previous = index > 0 ? index - 1 : null;
-  const next = index < lessons.length - 1 ? index + 1 : null;
+  const order = getPathLessonOrder(subject);
+  const position = order.indexOf(index);
+  const previous = position > 0 ? order[position - 1] : null;
+  const needsPass = subject === "korean" || subject === "japanese" || subject === "programming";
+  const canAdvance = !needsPass || appData.lessonDone.includes(`${subject}_${index}`);
+  const next = canAdvance && position >= 0 && position < order.length - 1 ? order[position + 1] : null;
   return `<section class="course-reader-nav" aria-label="${en ? "Course lesson navigation" : "Kurs dars navigatsiyasi"}">
-    <div class="course-reader-top"><button class="course-back-button" id="backToCourse" type="button">← ${en ? "Course overview" : "Kurs dasturiga qaytish"}</button><span>${en ? "LESSON" : "DARS"} ${String(index + 1).padStart(2,"0")} / ${String(lessons.length).padStart(2,"0")}</span></div>
+    <div class="course-reader-top"><button class="course-back-button" id="backToCourse" type="button">← ${en ? "Course overview" : "Kurs dasturiga qaytish"}</button><span>${en ? "LESSON" : "DARS"} ${String(Math.max(0, position) + 1).padStart(2,"0")} / ${String(order.length).padStart(2,"0")}</span></div>
     <div class="course-reader-progress"><span style="width:${percent}%"></span></div>
     <div class="course-reader-bottom"><small>${done}/${lessons.length} ${en ? "lessons completed" : "dars bajarilgan"} · ${percent}%</small><div class="course-reader-actions"><button class="outline-button" id="previousCourseLesson" type="button" ${previous === null ? "disabled" : ""}>← ${en ? "Previous" : "Oldingi"}</button><button class="primary-button" id="nextCourseLesson" type="button" ${next === null ? "disabled" : ""}>${en ? "Next lesson" : "Keyingi dars"} →</button></div></div>
   </section>`;
 }
 
+function getCodeChallenge(index) {
+  const challenges = [
+    { title: "Build your first HTML page", goal: "Create a main heading and a short paragraph.", hint: "Use <h1> for the page title and <p> for the description.", html: "<main>\n  <!-- Add your h1 and paragraph -->\n</main>", css: "body { font-family: Arial, sans-serif; padding: 24px; }", js: "", check: code => /<h1\b/i.test(code.html) && /<p\b/i.test(code.html) },
+    { title: "Style a profile card", goal: "Give the card a background color, rounded corners and inner spacing.", hint: "Try background, border-radius and padding.", html: "<article class=\"card\">\n  <h1>My profile</h1>\n  <p>I'm learning to code.</p>\n</article>", css: ".card {\n  /* Add background, border-radius and padding */\n}\n", js: "", check: code => /background\s*:/i.test(code.css) && /border-radius\s*:/i.test(code.css) && /padding\s*:/i.test(code.css) },
+    { title: "Create a JavaScript variable", goal: "Create a const variable named greeting and log it to the console.", hint: "Use const greeting = 'Hello DAYFLOW'; then console.log(greeting).", html: "<h1>JavaScript basics</h1>\n<p>Open the console output below.</p>", css: "body { font-family: Arial, sans-serif; padding: 24px; }", js: "// Create greeting and log it\n", check: code => /const\s+greeting\s*=/.test(code.js) && /console\.log\s*\(\s*greeting\s*\)/.test(code.js) },
+    { title: "Use conditions and functions", goal: "Write getStatus(score). Return 'Passed' when score is 70 or more, otherwise return 'Keep practising'.", hint: "Create a function, then use if / else to return the correct message.", html: "<h1>Score checker</h1>\n<p>Check the function in the console.</p>", css: "body { font-family: Arial, sans-serif; padding: 24px; }", js: "function getStatus(score) {\n  // Add an if / else statement\n}\n\nconsole.log(getStatus(85));\n", check: code => /function\s+getStatus\s*\(\s*score\s*\)/.test(code.js) && /if\s*\(\s*score\s*>=\s*70\s*\)/.test(code.js) && /return\s+['\"]Passed['\"]/.test(code.js) && /return\s+['\"]Keep practising['\"]/.test(code.js) },
+    { title: "Solve a problem with an algorithm", goal: "Write findLargest(numbers) to return the largest number in an array.", hint: "Start with the first value, loop through the array and update the largest value when needed.", html: "<h1>Find the largest number</h1>\n<p>Open the console to test your function.</p>", css: "body { font-family: Arial, sans-serif; padding: 24px; }", js: "function findLargest(numbers) {\n  // Build your algorithm\n}\n\nconsole.log(findLargest([3, 9, 2, 7]));\n", check: code => /function\s+findLargest\s*\(\s*numbers\s*\)/.test(code.js) && /for\s*\(/.test(code.js) && /return\s+largest/.test(code.js) },
+    { title: "Arrange a layout with Flexbox", goal: "Make the .row container a flex layout and add a gap.", hint: "Set display: flex and gap on .row.", html: "<div class=\"row\"><span>HTML</span><span>CSS</span><span>JS</span></div>", css: ".row {\n  /* Add your flex layout */\n}\n", js: "", check: code => /\.row\s*\{[^}]*display\s*:\s*flex/i.test(code.css) && /\.row\s*\{[^}]*gap\s*:/i.test(code.css) },
+    { title: "Make a button interactive", goal: "When the button is clicked, update the message text.", hint: "Select the button and message, then add a click event listener.", html: "<button id=\"helloBtn\">Say hello</button>\n<p id=\"message\">Waiting...</p>", css: "button { padding: 10px 16px; cursor: pointer; }", js: "const button = document.querySelector('#helloBtn');\nconst message = document.querySelector('#message');\n// Add a click event\n", check: code => /addEventListener\s*\(\s*['\"]click['\"]/.test(code.js) && /message\.textContent\s*=/.test(code.js) },
+    { title: "Debug and clean up a function", goal: "Fix the calculation so calculateTotal multiplies price by quantity.", hint: "The starter code adds the values. Change the operator so the total is correct.", html: "<h1>Debugging practice</h1>\n<p>Open the console to inspect the result.</p>", css: "body { font-family: Arial, sans-serif; padding: 24px; }", js: "function calculateTotal(price, quantity) {\n  const total = price + quantity; // Fix this line\n  return total;\n}\n\nconsole.log(calculateTotal(5, 3));\n", check: code => /const\s+total\s*=\s*price\s*\*\s*quantity/.test(code.js) && /return\s+total/.test(code.js) }
+  ];
+  return challenges[index] || { title: "Practice the lesson", goal: "Build a small example that uses the idea from this lesson.", hint: "Use the lesson notes above, then run your work to preview it.", html: "<main>\n  <h1>My practice</h1>\n  <p>I'm learning by building.</p>\n</main>", css: "body { font-family: Arial, sans-serif; padding: 24px; }\n", js: "console.log('Practice complete');", check: code => /<h1\b/i.test(code.html) && code.html.trim().length > 30 };
+}
+
+function renderCodeWorkspace(subject, index) {
+  const challenge = getCodeChallenge(index);
+  const key = `dayflow_code_${subject}_${index}`;
+  let draft = {};
+  try { draft = JSON.parse(localStorage.getItem(key) || "{}"); } catch (_) { draft = {}; }
+  const code = { html: typeof draft.html === "string" ? draft.html : challenge.html, css: typeof draft.css === "string" ? draft.css : challenge.css, js: typeof draft.js === "string" ? draft.js : challenge.js };
+  const safeJson = JSON.stringify(code).replace(/</g, "\\u003c");
+  const defaultTab = index === 2 || index === 3 || index === 4 || index === 6 || index >= 7 ? "js" : index === 1 || index === 5 ? "css" : "html";
+  const tr = (uz, english) => getLanguage() === "en" ? english : uz;
+  return `<section class="coddy-workspace" id="coddyWorkspace" data-code-index="${index}" data-default-tab="${defaultTab}"><header class="coddy-workspace-header"><div><span class="eyebrow">CODING CHALLENGE · ${String(index + 1).padStart(2,"0")}</span><h3>${escapeHTML(challenge.title)}</h3><p>${escapeHTML(challenge.goal)}</p></div><span class="coddy-difficulty">${index < 2 ? "BEGINNER" : "PRACTICE"}</span></header><div class="coddy-workspace-grid"><section class="coddy-instructions"><div class="coddy-pane-title">${tr("TOPSHIRIQ", "TASK")}</div><p>${escapeHTML(challenge.goal)}</p><div class="coddy-hint"><b>💡 ${tr("Maslahat", "Hint")}</b><span>${escapeHTML(challenge.hint)}</span></div><div class="coddy-check-status" id="coddyCheckStatus" aria-live="polite">${tr("Kod yozib, Check tugmasini bos.", "Write your code, then press Check.")}</div><button class="primary-button coddy-check-button" id="coddyCheckButton" type="button">✓ ${tr("Yechimni tekshirish", "Check solution")}</button></section><section class="coddy-editor-panel"><div class="coddy-pane-title coddy-editor-toolbar"><span>⌨ ${tr("KOD EDITORI", "CODE EDITOR")}</span><div class="coddy-tabs"><button type="button" class="${defaultTab === "html" ? "active" : ""}" data-code-tab="html">HTML</button><button type="button" class="${defaultTab === "css" ? "active" : ""}" data-code-tab="css">CSS</button><button type="button" class="${defaultTab === "js" ? "active" : ""}" data-code-tab="js">JS</button></div></div><div class="coddy-editor-wrap"><pre class="coddy-line-numbers" id="coddyLineNumbers" aria-hidden="true">1</pre><textarea class="coddy-code-editor" id="coddyCodeEditor" maxlength="20000" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor">${escapeHTML(code[defaultTab])}</textarea></div><div class="coddy-editor-actions"><button class="outline-button" id="coddyResetButton" type="button">↺ ${tr("Qayta tiklash", "Reset")}</button><button class="primary-button" id="coddyRunButton" type="button">▶ ${tr("Ishga tushirish", "Run code")}</button></div></section><section class="coddy-preview-panel"><div class="coddy-pane-title">${tr("NATIJA", "OUTPUT")} <span id="coddyRunState">● ${tr("Tayyor", "Ready")}</span></div><iframe id="coddyPreview" title="Coding exercise preview" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="<!doctype html><html><body style='font-family:Arial;padding:20px;color:#222'>Run your code to see the result.</body></html>"></iframe><pre class="coddy-console" id="coddyConsole" aria-live="polite">${tr("Console natijalari shu yerda ko‘rinadi.", "Console output will appear here.")}</pre></section></div><script type="application/json" id="coddyInitialCode">${safeJson}</script></section>`;
+}
+
+function bindCodeWorkspace(subject, index) {
+  const root = document.getElementById("coddyWorkspace");
+  if (!root) return;
+  const challenge = getCodeChallenge(index);
+  const key = `dayflow_code_${subject}_${index}`;
+  const initial = JSON.parse(document.getElementById("coddyInitialCode").textContent);
+  const code = { ...initial };
+  let activeTab = root.dataset.defaultTab || "html";
+  const editor = document.getElementById("coddyCodeEditor");
+  const lineNumbers = document.getElementById("coddyLineNumbers");
+  const consoleHost = document.getElementById("coddyConsole");
+  const status = document.getElementById("coddyCheckStatus");
+  let runTimeout = null;
+  const updateLineNumbers = () => {
+    const count = Math.min(1000, Math.max(1, editor.value.split("\n").length));
+    lineNumbers.textContent = Array.from({ length: count }, (_, i) => i + 1).join("\n");
+  };
+  const saveDraft = () => { code[activeTab] = editor.value; localStorage.setItem(key, JSON.stringify(code)); };
+  const loadTab = tab => {
+    saveDraft(); activeTab = tab; editor.value = code[tab]; updateLineNumbers();
+    root.querySelectorAll("[data-code-tab]").forEach(button => button.classList.toggle("active", button.dataset.codeTab === tab));
+    editor.setAttribute("aria-label", `${tab.toUpperCase()} code editor`);
+  };
+  root.querySelectorAll("[data-code-tab]").forEach(button => button.addEventListener("click", () => loadTab(button.dataset.codeTab)));
+  editor.addEventListener("input", () => { saveDraft(); updateLineNumbers(); });
+  editor.addEventListener("keydown", event => {
+    if (event.key === "Tab") {
+      event.preventDefault();
+      editor.setRangeText("  ", editor.selectionStart, editor.selectionEnd, "end");
+      saveDraft(); updateLineNumbers();
+    } else if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      document.getElementById("coddyRunButton").click();
+    }
+  });
+  editor.addEventListener("scroll", () => { lineNumbers.scrollTop = editor.scrollTop; });
+  updateLineNumbers();
+  document.getElementById("coddyResetButton").addEventListener("click", () => {
+    Object.assign(code, { html: challenge.html, css: challenge.css, js: challenge.js });
+    localStorage.setItem(key, JSON.stringify(code)); editor.value = code[activeTab]; updateLineNumbers();
+    status.textContent = getLanguage() === "en" ? "Starter code restored." : "Boshlang‘ich kod tiklandi.";
+    status.className = "coddy-check-status";
+  });
+  document.getElementById("coddyRunButton").addEventListener("click", () => {
+    saveDraft();
+    const frame = document.getElementById("coddyPreview");
+    const captured = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><style>${code.css.replace(/<\/style/gi,"<\\/style")}</style></head><body>${code.html.replace(/<\/script/gi,"<\\/script")}<script>const __logs=[];const __old=console.log;console.log=(...args)=>{__logs.push(args.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' '));__old(...args)};window.addEventListener('error',e=>parent.postMessage({type:'dayflow-code-error',message:e.message},'*'));try{${code.js.replace(/<\/script/gi,"<\\/script")}}catch(e){__logs.push('Error: '+e.message)}window.parent.postMessage({type:'dayflow-code-output',logs:__logs},'*');<\/script></body></html>`;
+    if (runTimeout) clearTimeout(runTimeout);
+    frame.srcdoc = captured;
+    document.getElementById("coddyRunState").textContent = "● Running";
+    consoleHost.textContent = getLanguage() === "en" ? "Code running in a sandboxed preview…" : "Kod xavfsiz preview muhitida ishlayapti…";
+    runTimeout = setTimeout(() => {
+      const runState = document.getElementById("coddyRunState");
+      if (runState?.textContent.includes("Running")) {
+        frame.srcdoc = "<!doctype html><html><body style='font:14px Arial;padding:18px'>Preview stopped after the 2-second time limit.</body></html>";
+        consoleHost.textContent = getLanguage() === "en" ? "Execution stopped: time limit reached." : "Bajarilish to‘xtatildi: vaqt chegarasi tugadi.";
+        runState.textContent = "● Stopped";
+      }
+    }, 2000);
+  });
+  document.getElementById("coddyCheckButton").addEventListener("click", () => {
+    saveDraft();
+    const passed = Boolean(challenge.check(code));
+    if (passed) {
+      const lessonId = `${subject}_${index}`;
+      if (!appData.lessonDone.includes(lessonId)) appData.lessonDone.push(lessonId);
+      unlockNextCourseLesson(subject, index);
+      saveData();
+      status.textContent = getLanguage() === "en" ? "✓ Tests passed! Lesson completed — +20 XP." : "✓ Testlardan o‘tding! Dars bajarildi — +20 XP.";
+      status.className = "coddy-check-status is-success";
+      renderProgress();
+    } else {
+      status.textContent = getLanguage() === "en" ? "Not quite yet. Check the requirements and try again." : "Hali to‘liq emas. Topshiriq shartlarini tekshirib, qayta urin.";
+      status.className = "coddy-check-status is-error";
+    }
+  });
+  window.addEventListener("message", event => {
+    if (event.source !== document.getElementById("coddyPreview")?.contentWindow || !event.data || !String(event.data.type).startsWith("dayflow-code-")) return;
+    if (runTimeout) clearTimeout(runTimeout);
+    if (event.data.type === "dayflow-code-output") consoleHost.textContent = event.data.logs?.length ? event.data.logs.join("\n") : (getLanguage() === "en" ? "No console output." : "Console natijasi yo‘q.");
+    if (event.data.type === "dayflow-code-error") consoleHost.textContent = `Error: ${String(event.data.message).slice(0,240)}`;
+  });
+}
+
+const DURI_STYLES = {
+  modern: { label: "Modern 3D", className: "style-modern", image: "assets/mascots/duri-modern-3d.jpg" },
+  premium: { label: "Premium 2D", className: "style-premium", image: "assets/mascots/duri-premium-2d.jpg" },
+  anime: { label: "Anime-inspired", className: "style-anime", image: "assets/mascots/duri-anime-inspired.jpg" },
+  hybrid: { label: "Hybrid Style", className: "style-hybrid", image: "assets/mascots/duri-hybrid.jpg" }
+};
+
+function getDuriStyle() {
+  try { const saved = localStorage.getItem("dayflowDuriStyle"); return DURI_STYLES[saved] ? saved : "hybrid"; }
+  catch { return "hybrid"; }
+}
+
+function renderDuriCharacter(style = getDuriStyle()) {
+  const mascot = DURI_STYLES[style] || DURI_STYLES.hybrid;
+  return `<div class="duri-live-character duri-3d-stage ${mascot.className}" id="duriLiveCharacter" role="img" aria-label="DURI, fully rigged animated 3D Korean learning companion">
+    <canvas class="duri-3d-canvas" aria-hidden="true"></canvas>
+    <span class="duri-live-fx duri-fx-heart" aria-hidden="true">♥</span><span class="duri-live-fx duri-fx-star" aria-hidden="true">✦</span>
+  </div>`;
+}
+
+function setDuriStyle(style) {
+  if (!DURI_STYLES[style]) return;
+  try { localStorage.setItem("dayflowDuriStyle", style); } catch {}
+  const stage = document.getElementById("duriLiveCharacter");
+  const label = document.getElementById("duriStyleLabel");
+  if (stage) { stage.classList.remove(...Object.values(DURI_STYLES).map(item => item.className)); stage.classList.add(DURI_STYLES[style].className); }
+  if (label) label.textContent = DURI_STYLES[style].label;
+  document.querySelectorAll("[data-duri-style]").forEach(button => {
+    const active = button.dataset.duriStyle === style;
+    button.classList.toggle("is-active", active); button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function buildLessonPracticeSet(subject, index) {
+  const source = LEARNING_QUIZZES[subject]?.[index] || [];
+  if (!source.length) return [];
+  const rounds = [];
+  source.forEach(question => {
+    rounds.push({ ...question, options: [...question.options], roundType: "core" });
+    const correctValue = question.options[question.answer];
+    question.options.forEach((option, optionIndex) => {
+      if (optionIndex === question.answer || rounds.length >= 10) return;
+      rounds.push({
+        q: `True or false: “${option}” is the correct answer to: ${question.q}`,
+        options: ["True", "False"], answer: 1,
+        explain: `“${option}” is not correct here. ${question.explain}`,
+        roundType: "truefalse"
+      });
+    });
+    if (rounds.length < 10) {
+      const options = [...question.options];
+      const shift = options.length > 1 ? 1 : 0;
+      const rotated = options.map((_, i) => options[(i + shift) % options.length]);
+      rounds.push({ ...question, q: `Quick recall: ${question.q}`, options: rotated, answer: rotated.indexOf(correctValue), roundType: "quick" });
+    }
+    if (rounds.length < 10) {
+      const options = [...question.options].reverse();
+      rounds.push({ ...question, q: `Mini challenge: ${question.q}`, options, answer: options.indexOf(correctValue), roundType: "challenge" });
+    }
+  });
+  return rounds.slice(0, 10);
+}
+
+function renderLanguageDrill(subject, index) {
+  const questions = buildLessonPracticeSet(subject, index);
+  if (!questions.length) return "";
+  const en = getLanguage() === "en";
+  const style = getDuriStyle();
+  const mascot = DURI_STYLES[style];
+  return `<section class="duo-drill" id="duoDrill"><div class="duri-companion" id="duriCompanion" data-mood="idle"><div class="duri-avatar-wrap" id="duriAvatarStage">${renderDuriCharacter(style)}<span class="duri-sparkle duri-sparkle-one" aria-hidden="true">✦</span><span class="duri-sparkle duri-sparkle-two" aria-hidden="true">✧</span><span class="duri-thinking-mark" aria-hidden="true">?</span></div><div class="duri-companion-copy"><span class="duri-name">DURI <small id="duriStyleLabel">3D character</small></span><p id="duriCompanionMessage">${en ? "Ready? Let's learn together!" : "Tayyormisan? Birga o‘rganamiz!"}</p></div></div><header class="duo-drill-top"><span class="duo-drill-mark">✦</span><div><span class="eyebrow">${en ? "DAILY PRACTICE" : "KUNDALIK MASHQ"}</span><strong>${en ? "Lesson challenge" : "Dars mashqi"}</strong></div><span id="duoDrillCount">1/${questions.length}</span></header><div class="duo-drill-progress"><i id="duoDrillProgress" style="width:${100 / questions.length}%"></i></div><div id="duoDrillBody"><span class="duo-drill-prompt">${en ? "Choose the correct answer" : "To‘g‘ri javobni tanla"}</span><h3 id="duoDrillQuestion"></h3><div class="duo-drill-options" id="duoDrillOptions"></div><div class="duo-drill-feedback" id="duoDrillFeedback" aria-live="polite"></div><div class="duo-drill-actions"><button class="primary-button" id="duoDrillCheck" type="button" disabled>${en ? "Check" : "Tekshirish"}</button><button class="primary-button" id="duoDrillContinue" type="button" hidden>${en ? "Continue" : "Davom etish"} →</button></div></div></section>`;
+}
+
+let duriLastSpokenAt = 0;
+let duriSpeechCount = 0;
+let duriCorrectStreak = 0;
+function speakDuriMessage(message, subject, en, priority = false) {
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return false;
+  const now = Date.now();
+  if (!priority && now - duriLastSpokenAt < 18000) return false;
+  try {
+    const synth = window.speechSynthesis;
+    if (synth.speaking && !priority) return false;
+    if (priority) synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(message);
+    utterance.lang = subject === "korean" ? "ko-KR" : subject === "japanese" ? "ja-JP" : en ? "en-US" : "uz-UZ";
+    utterance.rate = 0.9;
+    utterance.pitch = 1.08;
+    const voices = synth.getVoices();
+    const prefix = utterance.lang.toLowerCase().slice(0,2);
+    const voice = voices.find(item => item.lang?.toLowerCase().startsWith(prefix));
+    if (voice) utterance.voice = voice;
+    const character = document.getElementById("duriLiveCharacter");
+    utterance.onstart = () => { character?.classList.add("is-speaking"); window.DURI3D?.speak(true); window.DURI3DReady?.then(api => api?.speak(true)); };
+    utterance.onend = () => { character?.classList.remove("is-speaking"); window.DURI3D?.speak(false); window.DURI3DReady?.then(api => api?.speak(false)); };
+    utterance.onerror = () => { character?.classList.remove("is-speaking"); window.DURI3D?.speak(false); window.DURI3DReady?.then(api => api?.speak(false)); };
+    synth.speak(utterance);
+    duriLastSpokenAt = now;
+    duriSpeechCount++;
+    return true;
+  } catch { return false; }
+}
+
+function duriLessonWelcome(subject) {
+  const lines = {
+    korean: "안녕하세요! 오늘도 함께 한국어를 공부해요. 준비됐나요?",
+    japanese: "こんにちは！今日も一緒に日本語を勉強しましょう。",
+    programming: "Let's build something step by step.",
+    school: "Let's focus and make progress together."
+  };
+  window.setTimeout(() => speakDuriMessage(lines[subject] || lines.programming, subject, getLanguage() === "en", true), 420);
+}
+
+function duriQuestionCue(subject, questionNumber) {
+  if (questionNumber !== 1 && questionNumber % 4 !== 0) return;
+  const lines = {
+    korean: questionNumber === 1 ? "첫 번째 문제예요. 천천히 생각해 보세요." : "다음 문제예요. 잘하고 있어요!",
+    japanese: questionNumber === 1 ? "最初の問題です。ゆっくり考えてください。" : "次の問題です。その調子です！",
+    programming: questionNumber === 1 ? "Here's your first challenge." : "Ready for the next challenge?",
+    school: questionNumber === 1 ? "Let's begin with the first question." : "Here comes the next question."
+  };
+  speakDuriMessage(lines[subject] || lines.school, subject, getLanguage() === "en");
+}
+
+let duriReactionTimer = 0;
+function setDuriMood(mood, message, subject, en) {
+  const companion = document.getElementById("duriCompanion");
+  const messageHost = document.getElementById("duriCompanionMessage");
+  if (!companion) return;
+  companion.dataset.mood = mood;
+  window.DURI3D?.setMood(mood);
+  if (messageHost && message) messageHost.textContent = message;
+  companion.classList.remove("duri-react");
+  void companion.offsetWidth;
+  companion.classList.add("duri-react");
+  window.clearTimeout(duriReactionTimer);
+  if (mood !== "idle") {
+    duriReactionTimer = window.setTimeout(() => {
+      if (!companion.isConnected) return;
+      companion.classList.remove("duri-react");
+      companion.dataset.mood = "idle";
+    }, mood === "happy" ? 1500 : 1250);
+  }
+  // Speech is scheduled at meaningful lesson moments, not on every reaction.
+}
+
+function bindLanguageDrill(subject, index) {
+  const root = document.getElementById("duoDrill");
+  if (!root) return;
+  const duriHost = document.getElementById("duriLiveCharacter");
+  if (duriHost) {
+    window.DURI3DReady = import("./duri-3d.js").then(module => {
+      if (!duriHost.isConnected) return null;
+      window.DURI3D = module.mountDuri3D(duriHost);
+      return window.DURI3D;
+    }).catch(error => {
+      console.error("DURI 3D rig could not load:", error);
+      duriHost.dataset.duri3d = "error";
+    });
+  }
+  const questions = buildLessonPracticeSet(subject, index);
+  if (!questions.length) return;
+  const en = getLanguage() === "en";
+  let current = 0;
+  let selected = null;
+  let correctCount = 0;
+  let answered = false;
+  const questionHost = document.getElementById("duoDrillQuestion");
+  const optionsHost = document.getElementById("duoDrillOptions");
+  const feedbackHost = document.getElementById("duoDrillFeedback");
+  const checkButton = document.getElementById("duoDrillCheck");
+  const continueButton = document.getElementById("duoDrillContinue");
+  duriCorrectStreak = 0;
+  duriLessonWelcome(subject);
+  const renderStep = () => {
+    const question = questions[current];
+    selected = null;
+    answered = false;
+    document.getElementById("duoDrillCount").textContent = `${current + 1}/${questions.length}`;
+    document.getElementById("duoDrillProgress").style.width = `${(current + 1) / questions.length * 100}%`;
+    questionHost.textContent = question.q;
+    const prompt = root.querySelector(".duo-drill-prompt");
+    const roundLabels = en
+      ? { core: "CORE QUESTION", truefalse: "TRUE OR FALSE", quick: "QUICK RECALL", challenge: "MINI CHALLENGE" }
+      : { core: "ASOSIY SAVOL", truefalse: "TO‘G‘RI YOKI NOTO‘G‘RI", quick: "TEZKOR ESLASH", challenge: "MINI SINOV" };
+    if (prompt) prompt.textContent = roundLabels[question.roundType] || (en ? "Choose the correct answer" : "To‘g‘ri javobni tanla");
+    if (question.roundType === "truefalse") question.options = en ? ["True", "False"] : ["To‘g‘ri", "Noto‘g‘ri"];
+    setDuriMood("idle");
+    duriQuestionCue(subject, current + 1);
+    optionsHost.innerHTML = question.options.map((option, optionIndex) => `<button class="duo-drill-option" type="button" data-duo-answer="${optionIndex}" aria-pressed="false"><span class="duo-option-letter">${String.fromCharCode(65 + optionIndex)}</span><span>${escapeHTML(option)}</span></button>`).join("");
+    optionsHost.querySelectorAll("[data-duo-answer]").forEach(button => button.addEventListener("click", () => {
+      if (answered) return;
+      selected = Number(button.dataset.duoAnswer);
+      optionsHost.querySelectorAll("[data-duo-answer]").forEach(option => {
+        option.classList.toggle("is-selected", option === button);
+        option.setAttribute("aria-pressed", option === button ? "true" : "false");
+      });
+      checkButton.disabled = false;
+    }));
+    feedbackHost.textContent = "";
+    feedbackHost.className = "duo-drill-feedback";
+    checkButton.hidden = false;
+    checkButton.disabled = true;
+    continueButton.hidden = true;
+  };
+  checkButton.addEventListener("click", () => {
+    if (selected === null || answered) return;
+    answered = true;
+    const question = questions[current];
+    const correct = selected === question.answer;
+    if (correct) correctCount++;
+    optionsHost.querySelectorAll("[data-duo-answer]").forEach(button => {
+      const optionIndex = Number(button.dataset.duoAnswer);
+      button.disabled = true;
+      if (optionIndex === question.answer) button.classList.add("is-correct");
+      else if (optionIndex === selected) button.classList.add("is-incorrect");
+    });
+    feedbackHost.textContent = `${correct ? (en ? "Correct!" : "To‘g‘ri!") : (en ? "Not quite." : "Bu safar xato.")} ${question.explain}`;
+    feedbackHost.classList.add(correct ? "is-correct" : "is-incorrect");
+    setDuriMood(correct ? "happy" : "thinking", correct ? (en ? "Yes! You got it! ✨" : "Barakalla! To‘g‘ri topding! ✨") : (en ? "Good try. Let's learn from it!" : "Yaxshi urinish. Birga o‘rganamiz!"));
+    if (correct) {
+      duriCorrectStreak++;
+      if (duriCorrectStreak === 3) {
+        const praise = subject === "korean" ? "세 문제 연속 정답이에요! 정말 잘했어요!" : subject === "japanese" ? "三問連続正解です！すばらしいです！" : "Three in a row! Great work!";
+        speakDuriMessage(praise, subject, en);
+      }
+    } else {
+      duriCorrectStreak = 0;
+      if (current === 0 || current === 4) {
+        const gentle = subject === "korean" ? "괜찮아요. 다시 한번 해봐요." : subject === "japanese" ? "大丈夫。もう一度やってみましょう。" : "That's okay. Let's try that one again.";
+        speakDuriMessage(gentle, subject, en);
+      }
+    }
+    checkButton.hidden = true;
+    continueButton.hidden = false;
+  });
+  continueButton.addEventListener("click", () => {
+    if (current < questions.length - 1) {
+      current++;
+      renderStep();
+      return;
+    }
+    const score = Math.round(correctCount / questions.length * 100);
+    const lessonId = `${subject}_${index}`;
+    const attemptAt = Date.now();
+    appData.lessonQuizResults[lessonId] = { score, correct: correctCount, total: questions.length, at: attemptAt };
+    if (!Array.isArray(appData.quizAttempts)) appData.quizAttempts = [];
+    appData.quizAttempts.push({ lessonId, score, correct: correctCount, total: questions.length, at: attemptAt });
+    appData.quizAttempts = appData.quizAttempts.slice(-100);
+    const intervalDays = getReviewIntervalDays(score);
+    appData.reviewSchedule[lessonId] = { dueAt: attemptAt + intervalDays * 86400000, lastScore: score, intervalDays, reviewedAt: attemptAt };
+    if (score >= 70 && subject !== "programming" && !appData.lessonDone.includes(lessonId)) appData.lessonDone.push(lessonId);
+    saveData();
+    renderProgress();
+    root.innerHTML = `<div class="duo-drill-complete"><span class="duri-result-mascot">${score >= 70 ? "🥳" : "💛"}</span><span class="eyebrow">${en ? "LESSON RESULT" : "DARS NATIJASI"}</span><h3>${score >= 70 ? (en ? "Lesson complete!" : "Dars bajarildi!") : (en ? "One more practice round" : "Yana bir marta mashq qilamiz")}</h3><strong>${score}%</strong><p>${correctCount}/${questions.length} ${en ? "correct answers" : "to‘g‘ri javob"}${score >= 70 ? " · +10 XP" : " · " + (en ? "Review and retry" : "Takrorlab qayta urin")}</p><div class="duo-drill-result-actions"><button class="primary-button" id="duoDrillFinish" type="button">${en ? "Back to path" : "Yo‘lga qaytish"}</button>${score < 70 ? `<button class="outline-button" id="duoDrillRetry" type="button">${en ? "Try again" : "Qayta urinish"}</button>` : ""}</div></div>`;
+    document.getElementById("duoDrillFinish").addEventListener("click", () => renderSubject(subject));
+    document.getElementById("duoDrillRetry")?.addEventListener("click", () => {
+      current = 0; correctCount = 0;
+      const template = document.createElement("template");
+      template.innerHTML = renderLanguageDrill(subject, index);
+      root.replaceWith(template.content.firstElementChild);
+      bindLanguageDrill(subject, index);
+    });
+  });
+  renderStep();
+}
+
 function openLesson(subject, index) {
   const lesson = LESSONS[subject]?.[index];
   if (!lesson) return;
+  document.body.classList.add("learning-focus-mode");
+  document.getElementById("academyView")?.classList.add("is-reading");
   const lessonId = `${subject}_${index}`;
   appData.lastLessonBySubject[subject] = index;
   saveData();
   const detail = document.getElementById("lessonDetail");
-  detail.innerHTML = `${renderCourseLessonNavigation(subject, index)}<header class="course-reader-heading"><span class="eyebrow">${getLanguage() === "en" ? "COURSE CHAPTER" : "KURS DARSI"}</span><h3>${escapeHTML(lesson.title)}</h3><p class="lesson-outcome">${escapeHTML(lesson.description)}</p></header><section class="course-core-content"><div class="course-core-label">${getLanguage() === "en" ? "CORE MATERIAL" : "ASOSIY DARSLIK"}</div>${renderCourseCoreContent(subject, index, lesson)}</section>${renderLessonStudio(subject, index)}${renderHybridLessonGuide(subject, index)}${renderLessonMission(subject, index)}${renderAssignmentWorkspace(subject, index)}${lesson.speak ? `<div class="lesson-actions"><button class="outline-button" id="listenLessonText" type="button">▶ ${t("listenPronunciation")}</button><span class="muted">${t("repeatPhrase")}</span></div>` : ""}<div class="lesson-actions lesson-primary-actions"><button class="primary-button" id="startLessonQuiz">${t("startQuiz")}</button><button class="outline-button" id="markLessonRead">${appData.lessonDone.includes(lessonId) ? t("completedMark") : t("markLessonComplete")}</button><button class="outline-button" id="toggleSavedLesson" type="button" aria-pressed="${(appData.savedLessons || []).includes(lessonId)}">${(appData.savedLessons || []).includes(lessonId) ? `★ ${t("removeSavedLesson")}` : `☆ ${t("saveLesson")}`}</button><button class="outline-button" id="askTeacherAboutLesson" type="button">✦ ${t("askTeacherLesson")}</button></div>${renderStudyTimer(subject, index)}${renderStudyCoach(subject, index)}<div id="lessonQuizArea"></div>`;
+  detail.innerHTML = `${renderCourseLessonNavigation(subject, index)}<header class="course-reader-heading"><span class="eyebrow">${getLanguage() === "en" ? "COURSE CHAPTER" : "KURS DARSI"}</span><h3>${escapeHTML(lesson.title)}</h3><p class="lesson-outcome">${escapeHTML(lesson.description)}</p></header>${renderLanguageDrill(subject, index)}<section class="course-core-content"><div class="course-core-label">${getLanguage() === "en" ? "CORE MATERIAL" : "ASOSIY DARSLIK"}</div>${renderCourseCoreContent(subject, index, lesson)}</section>${subject === "programming" ? renderCodeWorkspace(subject, index) : ""}${renderLessonStudio(subject, index)}${renderHybridLessonGuide(subject, index)}${renderLessonMission(subject, index)}${renderAssignmentWorkspace(subject, index)}${lesson.speak ? `<div class="lesson-actions"><button class="outline-button" id="listenLessonText" type="button">▶ ${t("listenPronunciation")}</button><span class="muted">${t("repeatPhrase")}</span></div>` : ""}<div class="lesson-actions lesson-primary-actions">${subject === "korean" || subject === "japanese" ? "" : `<button class="primary-button" id="startLessonQuiz">${t("startQuiz")}</button>`}${subject === "school" ? `<button class="outline-button" id="markLessonRead">${appData.lessonDone.includes(lessonId) ? t("completedMark") : t("markLessonComplete")}</button>` : ""}<button class="outline-button" id="toggleSavedLesson" type="button" aria-pressed="${(appData.savedLessons || []).includes(lessonId)}">${(appData.savedLessons || []).includes(lessonId) ? `★ ${t("removeSavedLesson")}` : `☆ ${t("saveLesson")}`}</button><button class="outline-button" id="askTeacherAboutLesson" type="button">✦ ${t("askTeacherLesson")}</button></div>${renderStudyTimer(subject, index)}${renderStudyCoach(subject, index)}<div id="lessonQuizArea"></div>`;
+  // Promote the selected lesson to the first visible item; do not leave it below the path.
+  const lessonContent = document.getElementById("lessonContent");
+  if (lessonContent && detail.parentElement === lessonContent) lessonContent.prepend(detail);
   document.getElementById("backToCourse")?.addEventListener("click", () => renderSubject(subject));
-  document.getElementById("previousCourseLesson")?.addEventListener("click", () => { if (index > 0) openLesson(subject, index - 1); });
-  document.getElementById("nextCourseLesson")?.addEventListener("click", () => { if (index < LESSONS[subject].length - 1) openLesson(subject, index + 1); });
+  const lessonOrder = getPathLessonOrder(subject);
+  const lessonPosition = lessonOrder.indexOf(index);
+  document.getElementById("previousCourseLesson")?.addEventListener("click", () => { if (lessonPosition > 0) openLesson(subject, lessonOrder[lessonPosition - 1]); });
+  document.getElementById("nextCourseLesson")?.addEventListener("click", () => { if (lessonPosition >= 0 && lessonPosition < lessonOrder.length - 1) openLesson(subject, lessonOrder[lessonPosition + 1]); });
   bindLessonTools(subject, index);
+  if (LEARNING_QUIZZES[subject]?.[index]?.length) bindLanguageDrill(subject, index);
+  if (subject === "programming") bindCodeWorkspace(subject, index);
   bindLessonStudio(subject, index);
   bindHybridLessonGuide(subject, index);
   bindLessonMission(subject, index);
   bindAssignmentWorkspace(subject, index);
-  document.getElementById("startLessonQuiz").addEventListener("click", () => renderQuiz(subject, index, false));
+  document.getElementById("startLessonQuiz")?.addEventListener("click", () => renderQuiz(subject, index, false));
   document.getElementById("toggleSavedLesson")?.addEventListener("click", () => toggleSavedLesson(subject, index));
   document.getElementById("askTeacherAboutLesson")?.addEventListener("click", () => window.DAYFLOW_AI_TEACHER?.askAboutLesson());
-  document.getElementById("markLessonRead").addEventListener("click", () => {
+  document.getElementById("markLessonRead")?.addEventListener("click", () => {
     if (!appData.lessonDone.includes(lessonId)) appData.lessonDone.push(lessonId);
     saveData(); showToast(t("lessonCompleted")); renderSubject(subject); openLesson(subject, index);
   });

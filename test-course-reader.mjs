@@ -34,5 +34,7 @@ assert.match(teacher, /slice\(0, 1100\)/, 'AI Teacher frontend must send a fulle
 assert.match(worker, /slice\(0, 1100\)/, 'Worker must accept the fuller lesson excerpt');
 assert.match(worker, /STRICT SCOPE/, 'AI Teacher scope guard must remain present');
 const sw = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
-assert.match(sw, /dayflow-shell-v16/, 'PWA cache must be bumped');
+assert.match(sw, /dayflow-shell-v24/, 'PWA cache must be bumped');
+assert.match(script, /lessonContent\.prepend\(detail\)/, 'selected lesson must be promoted above the course path');
+assert.match(script, /document\.body\.classList\.add\("learning-focus-mode"\)/, 'opening an academy path must enable the wide workspace');
 console.log(`PASS: ${total} lessons retain core teaching material; course reader has previous/next/back navigation and progress; AI Teacher receives up to 1,100 characters of lesson context; scope guard and PWA cache update are present.`);
